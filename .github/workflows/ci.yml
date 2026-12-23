@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  funnel-ab-verification:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Smoke test pure-Python fallback
+        run: |
+          python src/ab_funnel_analysis.py --pure-python
+
+      - name: Install runtime and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run full A/B funnel analytics pipeline and verify data exports
+        run: |
+          python src/ab_funnel_analysis.py
+          test -s data/user_funnel_events.csv
+          test -s data/funnel_stage_summary.csv
+          test -s data/cohort_retention_summary.csv
+          test -s data/experiment_readout.csv
+          test -s data/experiment_readout.json
+
+      - name: Run pytest suite
+        run: |
+          pytest -q
